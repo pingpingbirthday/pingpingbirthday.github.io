@@ -1,0 +1,534 @@
+/* =========================================================================
+   马卡龙派对 · 纯文字版
+   0 张图片。所有视觉都是 CSS / Canvas 画出来的。
+   ========================================================================= */
+
+:root{
+  /* 马卡龙色 */
+  --pink:#ffb3c7;
+  --purple:#c8a2e0;
+  --mint:#a8e6cf;
+  --lemon:#ffe0a3;
+  --peach:#ffc6a8;
+  --sky:#a8d8f0;
+
+  /* 文字（浅底上必须够深，手机上才看得清） */
+  --ink:#4a3f55;
+  --ink-2:#6f6580;
+  --ink-3:#a096ae;
+
+  --paper:#fff8f4;
+  --card:rgba(255,255,255,.74);
+  --hair:rgba(122,90,140,.16);
+
+  --kai:"LXGW WenKai","LXGW WenKai Screen","Kaiti SC",KaiTi,STKaiti,"Songti SC",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --num:Georgia,"Times New Roman",serif;
+
+  /* 动效：轻快，可以弹 */
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-pop:cubic-bezier(.34,1.56,.64,1);
+  --dur:.95s;
+  --dur-pop:.8s;
+
+  --pad-x:7vw;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0;padding:0}
+
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--kai);
+  font-size:clamp(15px,4.1vw,18px);
+  line-height:2;
+  letter-spacing:.02em;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ── 背景：缓慢流动的马卡龙色块 ─────────────────────── */
+#sky{
+  position:fixed;inset:-18%;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(36% 32% at 16% 20%,rgba(255,179,199,.62),transparent 70%),
+    radial-gradient(32% 30% at 84% 14%,rgba(200,162,224,.55),transparent 70%),
+    radial-gradient(38% 34% at 78% 80%,rgba(168,230,207,.52),transparent 70%),
+    radial-gradient(34% 30% at 20% 86%,rgba(255,224,163,.62),transparent 70%),
+    radial-gradient(30% 26% at 52% 52%,rgba(168,216,240,.42),transparent 72%);
+  filter:blur(14px);
+  animation:drift 40s var(--ease) infinite alternate;
+  will-change:transform;
+}
+@keyframes drift{
+  from{transform:translate3d(-2%,-1%,0) scale(1)}
+  to{transform:translate3d(3%,2%,0) scale(1.08)}
+}
+
+/* 天晴了：顶上那点太阳 */
+#sun{
+  position:fixed;top:-24vh;left:50%;z-index:0;pointer-events:none;
+  width:78vw;height:78vw;margin-left:-39vw;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,214,120,.8),rgba(255,214,120,0) 66%);
+  filter:blur(8px);
+  animation:sunPulse 10s ease-in-out infinite;
+}
+@keyframes sunPulse{
+  0%,100%{opacity:.6;transform:scale(1)}
+  50%{opacity:.9;transform:scale(1.06)}
+}
+
+#confetti{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ── 气球（JS 生成，CSS 画的） ──────────────────────── */
+.balloon{
+  position:fixed;bottom:-26vh;z-index:0;pointer-events:none;
+  width:34px;height:42px;border-radius:50% 50% 46% 46%;
+  background:var(--c);opacity:.4;
+  animation-name:floatUp;animation-timing-function:linear;animation-iteration-count:infinite;
+}
+.balloon::before{
+  content:"";position:absolute;left:50%;bottom:-4px;
+  width:7px;height:7px;background:var(--c);border-radius:1px;
+  transform:translateX(-50%) rotate(45deg);
+}
+.balloon::after{
+  content:"";position:absolute;left:50%;top:100%;
+  width:1px;height:70px;
+  background:linear-gradient(180deg,var(--c),transparent);
+  transform:translateX(-50%);
+}
+@keyframes floatUp{
+  from{transform:translate3d(0,0,0)}
+  to{transform:translate3d(26px,-142vh,0)}
+}
+
+/* ── 页面骨架 ───────────────────────────────────────── */
+#page{position:relative;z-index:2}
+
+.screen{
+  position:relative;
+  min-height:100vh;min-height:100svh;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:16vh var(--pad-x);
+  gap:1rem;
+}
+.screen--center{align-items:center;text-align:center}
+
+body.locked #rest,
+body.locked #finale{display:none}
+
+/* ── 逐屏出现 ───────────────────────────────────────── */
+.reveal{
+  opacity:0;transform:translateY(22px);
+  transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.reveal.in{opacity:1;transform:none}
+
+/* ── 字体层级 ───────────────────────────────────────── */
+.kicker{
+  font-family:var(--sans);font-size:.72rem;letter-spacing:.32em;
+  color:var(--ink-3);text-transform:uppercase;margin:0;font-weight:500;
+}
+.big{
+  font-weight:400;margin:0;
+  font-size:clamp(1.55rem,7.2vw,2.8rem);
+  line-height:1.75;letter-spacing:.04em;
+  text-wrap:balance;
+}
+.mid{
+  font-weight:400;margin:.2rem 0 0;letter-spacing:.16em;
+  font-size:clamp(1.3rem,5.4vw,1.9rem);
+  color:#c07fa0;
+}
+.body{margin:0;color:var(--ink-2);line-height:2.15;text-wrap:pretty}
+.body.dim{color:var(--ink-3)}
+.lead{margin:0;color:var(--ink-2)}
+
+.num{font-family:var(--num);font-size:1.34em;letter-spacing:.01em;color:#b1749b;padding:0 .06em}
+
+/* 浅色马卡龙底上，给文字一层柔光，手机上看更清楚 */
+.kicker,.big,.mid,.body,.lead,.type,.hints,.quotes li,
+.final-line,.final-strong,.sign,.gacha-out,.capsule-saved,.msg{
+  text-shadow:0 0 12px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.95);
+}
+
+.rule{
+  border:0;height:3px;width:64px;margin:1.5rem 0;border-radius:2px;
+  background:linear-gradient(90deg,var(--pink),var(--purple));
+}
+.screen--center .rule{margin-left:auto;margin-right:auto}
+
+/* ── 01 序幕 ────────────────────────────────────────── */
+.type{
+  font-size:clamp(1.25rem,6vw,2.1rem);line-height:2.1;
+  margin:0;min-height:5.2em;letter-spacing:.06em;
+}
+.type .caret{
+  display:inline-block;width:2px;height:1.05em;margin-left:.1em;
+  background:#c07fa0;vertical-align:-.16em;
+  animation:blink 1.1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+
+.cue{
+  position:absolute;bottom:8vh;left:50%;margin-left:-1px;
+  width:2px;height:52px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,var(--purple));
+  opacity:.6;animation:cue 3.4s var(--ease) infinite;
+}
+@keyframes cue{
+  0%{transform:translateY(-14px);opacity:0}
+  40%{opacity:.7}
+  100%{transform:translateY(16px);opacity:0}
+}
+
+/* ── 02 密码门 ──────────────────────────────────────── */
+.hints{
+  list-style:none;margin:0;padding:0;
+  font-size:.94rem;color:var(--ink-3);line-height:2.4;
+}
+.hints b{color:var(--ink-2);font-weight:400}
+
+.gform,.cform{display:flex;gap:.6rem;align-items:center;width:100%;max-width:430px;margin-top:1rem}
+.gform{align-items:flex-end}
+.gform input,.cform input{
+  flex:1;min-width:0;background:transparent;border:0;
+  border-bottom:2px solid var(--hair);
+  color:var(--ink);font-family:var(--kai);font-size:1rem;
+  padding:.55rem .2rem;outline:none;
+  transition:border-color .5s var(--ease);
+}
+.gform input::placeholder,.cform input::placeholder{color:var(--ink-3);opacity:.85}
+.gform input:focus,.cform input:focus{border-bottom-color:var(--purple)}
+.gform button,.cform button{
+  background:#fff;color:var(--ink);border:1px solid var(--hair);
+  border-radius:999px;font-family:var(--kai);font-size:.92rem;
+  padding:.5rem 1.35rem;cursor:pointer;white-space:nowrap;
+  box-shadow:0 8px 18px -12px rgba(150,110,160,.5);
+  transition:transform .45s var(--ease-pop),box-shadow .45s var(--ease),border-color .45s var(--ease);
+}
+.gform button:hover,.cform button:hover{border-color:var(--purple);transform:translateY(-2px)}
+.gform button:active,.cform button:active{transform:translateY(1px) scale(.98)}
+
+.msg{margin:1rem 0 0;font-size:.9rem;color:var(--ink-3);min-height:1.6em}
+.msg.warn{color:#c07fa0}
+
+/* ── 05 关键词榜 ────────────────────────────────────── */
+.keys{
+  list-style:none;margin:.9rem 0;padding:.2rem 0 .9rem;
+  display:flex;gap:.7rem;overflow-x:auto;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.keys::-webkit-scrollbar{display:none}
+.keys li{
+  scroll-snap-align:start;flex:0 0 auto;
+  display:flex;flex-direction:column;gap:.2rem;
+  min-width:7.1rem;padding:1rem 1.35rem;border-radius:1.2rem;
+  background:var(--card);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 30px -20px rgba(150,110,160,.75);
+  backdrop-filter:blur(6px);
+  opacity:0;transform:translateY(22px) scale(.94);
+  transition:opacity .8s var(--ease),transform .8s var(--ease-pop);
+}
+.keys li.in{opacity:1;transform:none}
+.keys li:nth-child(1){background:linear-gradient(160deg,rgba(255,179,199,.55),rgba(255,255,255,.8))}
+.keys li:nth-child(2){background:linear-gradient(160deg,rgba(200,162,224,.5),rgba(255,255,255,.8))}
+.keys li:nth-child(3){background:linear-gradient(160deg,rgba(168,216,240,.55),rgba(255,255,255,.8))}
+.keys li:nth-child(4){background:linear-gradient(160deg,rgba(168,230,207,.55),rgba(255,255,255,.8))}
+.keys li:nth-child(5){background:linear-gradient(160deg,rgba(255,224,163,.65),rgba(255,255,255,.8))}
+.keys .w{font-size:1.05rem}
+.keys .c{font-family:var(--num);font-size:1.25rem;color:#b1749b}
+
+/* ── 06 金句墙 ──────────────────────────────────────── */
+.quotes{
+  list-style:none;margin:.4rem 0 1.4rem;padding:0;
+  display:flex;flex-direction:column;gap:clamp(2rem,6.4vw,3.1rem);
+}
+.quotes li{
+  position:relative;padding-left:1.4rem;isolation:isolate;
+  font-size:clamp(1.06rem,4.5vw,1.38rem);line-height:2.05;
+  opacity:0;transform:translateY(24px);
+  transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);
+}
+.quotes li.in{opacity:1;transform:none}
+.quotes li::before{
+  content:"";position:absolute;left:0;top:.9em;
+  width:.85rem;height:3px;border-radius:2px;
+  background:var(--purple);opacity:.55;
+}
+/* 荧光笔 */
+.quotes li.mark .hl{position:relative;z-index:1}
+.quotes li.mark .hl::before{
+  content:"";position:absolute;left:-.16em;right:-.16em;bottom:.02em;
+  height:.6em;z-index:-1;border-radius:.24em;
+  background:linear-gradient(90deg,rgba(255,179,199,.9),rgba(255,224,163,.9));
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 1s var(--ease);
+}
+.quotes li.mark.in .hl::before{transform:scaleX(1)}
+
+/* ── 03b 圣诞分镜动画 ───────────────────────────────── */
+.xmas{width:100%;margin:.6rem 0 0}
+.xm-svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;overflow:visible}
+
+/* 袜子 */
+.xm-boot{fill:url(#xm-gift1)}
+.xm-toe{fill:#c8a2e0;opacity:.85}
+.xm-stripe{fill:#fff;opacity:.75}
+.xm-cuff{fill:#fff;stroke:rgba(122,90,140,.14);stroke-width:1}
+.xm-stocking{transform-box:fill-box;transform-origin:30% 90%}
+
+/* 礼物盒 */
+.xm-gift rect:not(.xm-rib){fill:#a8d8f0}
+.xm-g1 rect:not(.xm-rib){fill:url(#xm-gift1)}
+.xm-g2 rect:not(.xm-rib){fill:url(#xm-gift2)}
+.xm-g3 rect:not(.xm-rib){fill:url(#xm-gift3)}
+.xm-g4 rect:not(.xm-rib){fill:url(#xm-gift4)}
+.xm-rib{fill:#fff;opacity:.9}
+.xm-special rect:not(.xm-rib){fill:#ffd97a}
+.xm-bow{fill:#ffb3c7}
+.xm-tilt{transform-box:fill-box;transform-origin:center}
+.xm-gift{opacity:0;transform-box:fill-box;transform-origin:center}
+/* 外层只负责“飞”，不碰透明度 */
+.xm-fly{transform-box:fill-box;transform-origin:center}
+
+/* 手臂 */
+.xm-arms{opacity:0;transform-box:fill-box;transform-origin:center}
+.xm-arms path{fill:none;stroke:#f0b79a;stroke-width:15;stroke-linecap:round}
+.xm-hand{fill:#f0b79a}
+.xm-glow{opacity:0;fill:url(#xm-glow);transform-box:fill-box;transform-origin:center}
+
+/* — 播放：滚到这一屏才开始 — */
+.xmas.play .xm-g1{animation:xmDrop 1.15s ease-out .30s both}
+.xmas.play .xm-g2{animation:xmDrop 1.15s ease-out .60s both}
+.xmas.play .xm-g3{animation:xmDrop 1.15s ease-out .90s both}
+.xmas.play .xm-g4{animation:xmDrop 1.15s ease-out 1.20s both}
+
+.xmas.play .xm-stocking{animation:xmStock 4.6s ease-in-out .30s 1}
+
+/* 12.26 那一件：落下 → 停在袜口 → 摇头 → 飞进手里
+   （拆两层：外层只管位移，内层只管显隐/抖动，避免动画互相覆盖） */
+.xmas.play .xm-special{
+  animation:xmDropHold .85s ease-out 2.15s both,
+            xmShake   .50s ease-in-out 3.05s 1;
+}
+.xmas.play .xm-fly{animation:xmFly .80s cubic-bezier(.5,0,.25,1) 3.65s both}
+.xmas.play .xm-arms{animation:xmArmsIn .60s var(--ease-pop) 3.50s both}
+.xmas.play .xm-glow{animation:xmGlow .70s var(--ease-pop) 4.40s both}
+
+/* 三行字跟着剧情亮起 */
+.xline{
+  margin:0;color:var(--ink-2);line-height:2.1;isolation:isolate;
+  opacity:0;transform:translateY(14px);
+  transition:opacity .8s var(--ease),transform .8s var(--ease-pop);
+}
+.xmas.play .xline:nth-child(1){transition-delay:.45s}
+.xmas.play .xline:nth-child(2){transition-delay:3.15s}
+.xmas.play .xline:nth-child(3){transition-delay:4.60s}
+.xmas.play .xline{opacity:1;transform:none}
+.xline:nth-child(3){color:var(--ink)}
+
+@keyframes xmDrop{
+  0%  {transform:translateY(-120px) scale(.85);opacity:0;animation-timing-function:cubic-bezier(.4,0,.9,.5)}
+  8%  {opacity:1;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+  50% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+  60% {transform:translateY(-8px) scale(1.06);opacity:1;animation-timing-function:ease-in}
+  70% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+  78% {transform:translateY(-3px) scale(1.02);opacity:1;animation-timing-function:ease-in}
+  84% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-in}
+  100%{transform:translateY(6px) scale(.1);opacity:0}
+}
+@keyframes xmDropHold{
+  0%  {transform:translateY(-120px) scale(.85);opacity:0;animation-timing-function:cubic-bezier(.4,0,.9,.5)}
+  8%  {opacity:1;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+  60% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+  72% {transform:translateY(-7px) scale(1.05);opacity:1;animation-timing-function:ease-in}
+  84% {transform:translateY(0) scale(1);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+@keyframes xmShake{
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  20%    {transform:translate(7px,-5px) rotate(-10deg)}
+  45%    {transform:translate(-5px,-3px) rotate(10deg)}
+  70%    {transform:translate(6px,-4px) rotate(-8deg)}
+}
+@keyframes xmFly{
+  0%  {transform:translate(0,0) scale(1)}
+  42% {transform:translate(72px,-26px) scale(1.05)}
+  78% {transform:translate(146px,76px) scale(.96)}
+  100%{transform:translate(160px,88px) scale(.92)}
+}
+@keyframes xmStock{
+  0%,100%{transform:rotate(0deg)}
+  3.5%   {transform:rotate(-4deg)}
+  7%     {transform:rotate(0deg)}
+  10.5%  {transform:rotate(-4deg)}
+  14%    {transform:rotate(0deg)}
+  17.5%  {transform:rotate(-4deg)}
+  21%    {transform:rotate(0deg)}
+  24.5%  {transform:rotate(-4deg)}
+  28%    {transform:rotate(0deg)}
+}
+@keyframes xmArmsIn{
+  0%  {opacity:0;transform:translateY(18px) scale(.94)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes xmGlow{
+  0%  {opacity:0;transform:scale(.55)}
+  100%{opacity:.9;transform:scale(1)}
+}
+
+/* ── 07 愿望清单 ────────────────────────────────────── */
+/* ── 08 扭蛋机 ──────────────────────────────────────── */
+.gacha{
+  width:5.6rem;height:5.6rem;border-radius:50%;margin:1.3rem 0;
+  border:2px solid rgba(255,255,255,.9);cursor:pointer;
+  background:radial-gradient(circle at 34% 28%,#fff,rgba(255,179,199,.75) 58%,rgba(200,162,224,.85));
+  box-shadow:0 18px 32px -18px rgba(150,110,160,.85);
+  color:#7a4a68;font-family:var(--kai);font-size:.86rem;
+  display:grid;place-items:center;
+  transition:transform .5s var(--ease-pop),box-shadow .5s var(--ease);
+  animation:breathe 5s ease-in-out infinite;
+}
+@keyframes breathe{
+  0%,100%{box-shadow:0 18px 32px -18px rgba(150,110,160,.85),0 0 0 0 rgba(255,179,199,.6)}
+  50%{box-shadow:0 18px 32px -18px rgba(150,110,160,.85),0 0 0 16px rgba(255,179,199,0)}
+}
+.gacha:hover{transform:scale(1.05) rotate(-3deg)}
+.gacha:active{transform:scale(.96)}
+.gacha-cap{pointer-events:none}
+
+.gacha-out{
+  margin:.4rem 0 0;min-height:5.4em;max-width:26rem;
+  font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:2.1;
+  opacity:0;transform:translateY(12px) scale(.96);
+  transition:opacity .6s var(--ease),transform .6s var(--ease-pop);
+}
+.gacha-out.show{opacity:1;transform:none}
+.gacha-out.rolling{opacity:.75;transform:none;color:var(--ink-2)}
+
+/* ── 09 时间胶囊 ────────────────────────────────────── */
+.capsule-saved{
+  margin:1.2rem 0 0;max-width:30rem;padding:1.2rem 1.4rem;
+  border-radius:1.2rem;text-align:left;
+  background:var(--card);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 16px 34px -22px rgba(150,110,160,.8);
+  backdrop-filter:blur(6px);
+  color:var(--ink-2);font-size:.96rem;
+}
+.capsule-saved .q{display:block;margin:.5rem 0;color:var(--ink)}
+.capsule-saved .egg{display:block;margin-top:.9rem;color:#b1749b}
+
+/* ── 10 生日快乐 ────────────────────────────────────── */
+.screen--finale{gap:1.3rem;padding-bottom:16vh}
+
+.cake{
+  display:flex;flex-direction:column;align-items:center;
+  width:min(60vw,230px);margin-bottom:.4rem;
+  filter:drop-shadow(0 20px 26px rgba(150,110,160,.35));
+  opacity:0;transform:translateY(22px) scale(.92);
+  transition:opacity 1s var(--ease-pop),transform 1s var(--ease-pop);
+}
+body.party .cake{opacity:1;transform:none}
+.candles{display:flex;gap:18px;align-items:flex-end;margin-bottom:3px;z-index:2}
+.candle{
+  position:relative;display:block;width:7px;height:26px;border-radius:3px;
+  background:repeating-linear-gradient(135deg,#fff 0 4px,#ffb3c7 4px 8px);
+}
+.flame{
+  position:absolute;left:50%;bottom:100%;width:10px;height:15px;
+  margin-left:-5px;margin-bottom:2px;transform-origin:50% 90%;
+  border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+  background:radial-gradient(circle at 50% 72%,#fff6c0,#ffc857 55%,#ff8a5c 100%);
+  box-shadow:0 0 16px 5px rgba(255,190,90,.55);
+  animation:flick .5s ease-in-out infinite alternate;
+}
+@keyframes flick{
+  from{transform:scaleY(1) scaleX(1) rotate(-2deg)}
+  to{transform:scaleY(1.18) scaleX(.92) rotate(2deg)}
+}
+.tier--top{
+  width:72%;height:44px;position:relative;z-index:1;margin-bottom:-6px;
+  border-radius:14px 14px 8px 8px;
+  background:linear-gradient(180deg,#fff4d6,#ffe0a3);
+  box-shadow:inset 0 -6px 0 rgba(255,255,255,.6);
+}
+.tier--bottom{
+  width:100%;height:56px;border-radius:14px 14px 12px 12px;
+  background:linear-gradient(180deg,#ffdbe5,#ffb3c7);
+  box-shadow:inset 0 -8px 0 rgba(255,255,255,.45);
+}
+
+.hbd{
+  font-weight:400;margin:0;
+  font-size:clamp(2rem,9.6vw,3.4rem);
+  letter-spacing:.28em;text-indent:.28em;color:var(--ink);
+}
+.hbd .ch{
+  display:inline-block;
+  opacity:0;transform:translateY(30px) scale(.6) rotate(-10deg);
+  transition:opacity var(--dur-pop) var(--ease-pop),transform var(--dur-pop) var(--ease-pop);
+}
+.hbd.in .ch{opacity:1;transform:none}
+
+.final-line{margin:0;color:var(--ink-2)}
+.final-strong{
+  margin:.2rem 0 0;font-size:clamp(1.2rem,5.6vw,1.7rem);
+  letter-spacing:.06em;color:#c07fa0;
+}
+.sign{margin-top:2.4rem;font-family:var(--sans);font-size:.8rem;letter-spacing:.2em;color:var(--ink-3)}
+
+/* ── 声音开关 ───────────────────────────────────────── */
+.sound{
+  position:fixed;z-index:6;right:max(1.1rem,env(safe-area-inset-right));
+  top:max(1.1rem,env(safe-area-inset-top));
+  width:2.4rem;height:2.4rem;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.7);border:1px solid var(--hair);
+  backdrop-filter:blur(6px);
+  transition:transform .45s var(--ease-pop);
+}
+.sound:hover{transform:scale(1.06)}
+.sound-dot{
+  width:.5rem;height:.5rem;border-radius:50%;background:var(--ink-3);
+  transition:background-color .45s var(--ease),box-shadow .45s var(--ease);
+}
+.sound[aria-pressed="true"] .sound-dot{
+  background:linear-gradient(160deg,var(--pink),var(--purple));
+  box-shadow:0 0 0 5px rgba(200,162,224,.22);
+}
+
+/* ── 解锁动画 ───────────────────────────────────────── */
+#rest,#finale{animation:unlock var(--dur) var(--ease) both}
+@keyframes unlock{from{opacity:0}to{opacity:1}}
+
+/* ── 大屏 ───────────────────────────────────────────── */
+@media (min-width:760px){
+  :root{--pad-x:12vw}
+  .screen{padding-top:18vh;padding-bottom:18vh}
+  body{font-size:17px}
+}
+
+/* ── 尊重系统设置 ───────────────────────────────────── */
+@media (prefers-reduced-motion:reduce){
+  #sky,#sun,.balloon,.gacha,.flame,.cue,.type .caret{animation:none}
+  :root{--dur:.01s;--dur-pop:.01s}
+  .reveal,.keys li,.quotes li,.wishes li,.hbd .ch{
+    opacity:1;transform:none;
+  }
+  /* 圣诞分镜：关动画时直接摆好最终状态 */
+  .xmas .xm-gift,.xmas .xm-arms,.xmas .xm-glow,.xmas .xm-stocking,.xmas .xm-fly{animation:none!important}
+  .xmas .xline{transition:none;transition-delay:0s!important}
+  .xmas .xm-g1,.xmas .xm-g2,.xmas .xm-g3,.xmas .xm-g4{opacity:0}
+  .xmas .xm-special{opacity:1}
+  .xmas .xm-fly{transform:translate(160px,88px) scale(.92)}
+  .xmas .xm-arms{opacity:1;transform:none}
+  .xmas .xm-glow{opacity:.9;transform:none}
+  .quotes li.mark .hl::before{transform:scaleX(1)}
+}

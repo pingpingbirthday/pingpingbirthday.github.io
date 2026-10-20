@@ -1,0 +1,1551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
+<meta name="theme-color" content="#fff8f4">
+<meta name="format-detection" content="telephone=no">
+<title>今天不下雨</title>
+<link rel="preconnect" href="https://registry.npmmirror.com" crossorigin>
+<link rel="stylesheet" href="https://registry.npmmirror.com/lxgw-wenkai-webfont/1.7.0/files/lxgwwenkai-regular.css">
+<style>
+  /* =========================================================================
+     马卡龙派对 · 纯文字版
+     0 张图片。所有视觉都是 CSS / Canvas 画出来的。
+     ========================================================================= */
+
+  :root{
+    /* 马卡龙色 */
+    --pink:#ffb3c7;
+    --purple:#c8a2e0;
+    --mint:#a8e6cf;
+    --lemon:#ffe0a3;
+    --peach:#ffc6a8;
+    --sky:#a8d8f0;
+
+    /* 文字（浅底上必须够深，手机上才看得清） */
+    --ink:#4a3f55;
+    --ink-2:#6f6580;
+    --ink-3:#a096ae;
+
+    --paper:#fff8f4;
+    --card:rgba(255,255,255,.74);
+    --hair:rgba(122,90,140,.16);
+
+    --kai:"LXGW WenKai","LXGW WenKai Screen","Kaiti SC",KaiTi,STKaiti,"Songti SC",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    --num:Georgia,"Times New Roman",serif;
+
+    /* 动效：轻快，可以弹 */
+    --ease:cubic-bezier(.22,1,.36,1);
+    --ease-pop:cubic-bezier(.34,1.56,.64,1);
+    --dur:.95s;
+    --dur-pop:.8s;
+
+    --pad-x:7vw;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--kai);
+    font-size:clamp(15px,4.1vw,18px);
+    line-height:2;
+    letter-spacing:.02em;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ── 背景：缓慢流动的马卡龙色块 ─────────────────────── */
+  #sky{
+    position:fixed;inset:-18%;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(36% 32% at 16% 20%,rgba(255,179,199,.62),transparent 70%),
+      radial-gradient(32% 30% at 84% 14%,rgba(200,162,224,.55),transparent 70%),
+      radial-gradient(38% 34% at 78% 80%,rgba(168,230,207,.52),transparent 70%),
+      radial-gradient(34% 30% at 20% 86%,rgba(255,224,163,.62),transparent 70%),
+      radial-gradient(30% 26% at 52% 52%,rgba(168,216,240,.42),transparent 72%);
+    filter:blur(14px);
+    animation:drift 40s var(--ease) infinite alternate;
+    will-change:transform;
+  }
+  @keyframes drift{
+    from{transform:translate3d(-2%,-1%,0) scale(1)}
+    to{transform:translate3d(3%,2%,0) scale(1.08)}
+  }
+
+  /* 天晴了：顶上那点太阳 */
+  #sun{
+    position:fixed;top:-24vh;left:50%;z-index:0;pointer-events:none;
+    width:78vw;height:78vw;margin-left:-39vw;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,214,120,.8),rgba(255,214,120,0) 66%);
+    filter:blur(8px);
+    animation:sunPulse 10s ease-in-out infinite;
+  }
+  @keyframes sunPulse{
+    0%,100%{opacity:.6;transform:scale(1)}
+    50%{opacity:.9;transform:scale(1.06)}
+  }
+
+  #confetti{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+  /* ── 气球（JS 生成，CSS 画的） ──────────────────────── */
+  .balloon{
+    position:fixed;bottom:-26vh;z-index:0;pointer-events:none;
+    width:34px;height:42px;border-radius:50% 50% 46% 46%;
+    background:var(--c);opacity:.4;
+    animation-name:floatUp;animation-timing-function:linear;animation-iteration-count:infinite;
+  }
+  .balloon::before{
+    content:"";position:absolute;left:50%;bottom:-4px;
+    width:7px;height:7px;background:var(--c);border-radius:1px;
+    transform:translateX(-50%) rotate(45deg);
+  }
+  .balloon::after{
+    content:"";position:absolute;left:50%;top:100%;
+    width:1px;height:70px;
+    background:linear-gradient(180deg,var(--c),transparent);
+    transform:translateX(-50%);
+  }
+  @keyframes floatUp{
+    from{transform:translate3d(0,0,0)}
+    to{transform:translate3d(26px,-142vh,0)}
+  }
+
+  /* ── 页面骨架 ───────────────────────────────────────── */
+  #page{position:relative;z-index:2}
+
+  .screen{
+    position:relative;
+    min-height:100vh;min-height:100svh;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:16vh var(--pad-x);
+    gap:1rem;
+  }
+  .screen--center{align-items:center;text-align:center}
+
+  body.locked #rest,
+  body.locked #finale{display:none}
+
+  /* ── 逐屏出现 ───────────────────────────────────────── */
+  .reveal{
+    opacity:0;transform:translateY(22px);
+    transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
+  }
+  .reveal.in{opacity:1;transform:none}
+
+  /* ── 字体层级 ───────────────────────────────────────── */
+  .kicker{
+    font-family:var(--sans);font-size:.72rem;letter-spacing:.32em;
+    color:var(--ink-3);text-transform:uppercase;margin:0;font-weight:500;
+  }
+  .big{
+    font-weight:400;margin:0;
+    font-size:clamp(1.55rem,7.2vw,2.8rem);
+    line-height:1.75;letter-spacing:.04em;
+    text-wrap:balance;
+  }
+  .mid{
+    font-weight:400;margin:.2rem 0 0;letter-spacing:.16em;
+    font-size:clamp(1.3rem,5.4vw,1.9rem);
+    color:#c07fa0;
+  }
+  .body{margin:0;color:var(--ink-2);line-height:2.15;text-wrap:pretty}
+  .body.dim{color:var(--ink-3)}
+  .lead{margin:0;color:var(--ink-2)}
+
+  .num{font-family:var(--num);font-size:1.34em;letter-spacing:.01em;color:#b1749b;padding:0 .06em}
+
+  /* 浅色马卡龙底上，给文字一层柔光，手机上看更清楚 */
+  .kicker,.big,.mid,.body,.lead,.type,.hints,.quotes li,
+  .final-line,.final-strong,.sign,.gacha-out,.capsule-saved,.msg{
+    text-shadow:0 0 12px rgba(255,255,255,.9),0 0 3px rgba(255,255,255,.95);
+  }
+
+  .rule{
+    border:0;height:3px;width:64px;margin:1.5rem 0;border-radius:2px;
+    background:linear-gradient(90deg,var(--pink),var(--purple));
+  }
+  .screen--center .rule{margin-left:auto;margin-right:auto}
+
+  /* ── 01 序幕 ────────────────────────────────────────── */
+  .type{
+    font-size:clamp(1.25rem,6vw,2.1rem);line-height:2.1;
+    margin:0;min-height:5.2em;letter-spacing:.06em;
+  }
+  .type .caret{
+    display:inline-block;width:2px;height:1.05em;margin-left:.1em;
+    background:#c07fa0;vertical-align:-.16em;
+    animation:blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:0}}
+
+  .cue{
+    position:absolute;bottom:8vh;left:50%;margin-left:-1px;
+    width:2px;height:52px;border-radius:2px;
+    background:linear-gradient(180deg,transparent,var(--purple));
+    opacity:.6;animation:cue 3.4s var(--ease) infinite;
+  }
+  @keyframes cue{
+    0%{transform:translateY(-14px);opacity:0}
+    40%{opacity:.7}
+    100%{transform:translateY(16px);opacity:0}
+  }
+
+  /* ── 02 密码门 ──────────────────────────────────────── */
+  .hints{
+    list-style:none;margin:0;padding:0;
+    font-size:.94rem;color:var(--ink-3);line-height:2.4;
+  }
+  .hints b{color:var(--ink-2);font-weight:400}
+
+  .gform,.cform{display:flex;gap:.6rem;align-items:center;width:100%;max-width:430px;margin-top:1rem}
+  .gform{align-items:flex-end}
+  .gform input,.cform input{
+    flex:1;min-width:0;background:transparent;border:0;
+    border-bottom:2px solid var(--hair);
+    color:var(--ink);font-family:var(--kai);font-size:1rem;
+    padding:.55rem .2rem;outline:none;
+    transition:border-color .5s var(--ease);
+  }
+  .gform input::placeholder,.cform input::placeholder{color:var(--ink-3);opacity:.85}
+  .gform input:focus,.cform input:focus{border-bottom-color:var(--purple)}
+  .gform button,.cform button{
+    background:#fff;color:var(--ink);border:1px solid var(--hair);
+    border-radius:999px;font-family:var(--kai);font-size:.92rem;
+    padding:.5rem 1.35rem;cursor:pointer;white-space:nowrap;
+    box-shadow:0 8px 18px -12px rgba(150,110,160,.5);
+    transition:transform .45s var(--ease-pop),box-shadow .45s var(--ease),border-color .45s var(--ease);
+  }
+  .gform button:hover,.cform button:hover{border-color:var(--purple);transform:translateY(-2px)}
+  .gform button:active,.cform button:active{transform:translateY(1px) scale(.98)}
+
+  .msg{margin:1rem 0 0;font-size:.9rem;color:var(--ink-3);min-height:1.6em}
+  .msg.warn{color:#c07fa0}
+
+  /* ── 05 关键词榜 ────────────────────────────────────── */
+  .keys{
+    list-style:none;margin:.9rem 0;padding:.2rem 0 .9rem;
+    display:flex;gap:.7rem;overflow-x:auto;
+    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .keys::-webkit-scrollbar{display:none}
+  .keys li{
+    scroll-snap-align:start;flex:0 0 auto;
+    display:flex;flex-direction:column;gap:.2rem;
+    min-width:7.1rem;padding:1rem 1.35rem;border-radius:1.2rem;
+    background:var(--card);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 14px 30px -20px rgba(150,110,160,.75);
+    backdrop-filter:blur(6px);
+    opacity:0;transform:translateY(22px) scale(.94);
+    transition:opacity .8s var(--ease),transform .8s var(--ease-pop);
+  }
+  .keys li.in{opacity:1;transform:none}
+  .keys li:nth-child(1){background:linear-gradient(160deg,rgba(255,179,199,.55),rgba(255,255,255,.8))}
+  .keys li:nth-child(2){background:linear-gradient(160deg,rgba(200,162,224,.5),rgba(255,255,255,.8))}
+  .keys li:nth-child(3){background:linear-gradient(160deg,rgba(168,216,240,.55),rgba(255,255,255,.8))}
+  .keys li:nth-child(4){background:linear-gradient(160deg,rgba(168,230,207,.55),rgba(255,255,255,.8))}
+  .keys li:nth-child(5){background:linear-gradient(160deg,rgba(255,224,163,.65),rgba(255,255,255,.8))}
+  .keys .w{font-size:1.05rem}
+  .keys .c{font-family:var(--num);font-size:1.25rem;color:#b1749b}
+
+  /* ── 06 金句墙 ──────────────────────────────────────── */
+  .quotes{
+    list-style:none;margin:.4rem 0 1.4rem;padding:0;
+    display:flex;flex-direction:column;gap:clamp(2rem,6.4vw,3.1rem);
+  }
+  .quotes li{
+    position:relative;padding-left:1.4rem;isolation:isolate;
+    font-size:clamp(1.06rem,4.5vw,1.38rem);line-height:2.05;
+    opacity:0;transform:translateY(24px);
+    transition:opacity 1.1s var(--ease),transform 1.1s var(--ease);
+  }
+  .quotes li.in{opacity:1;transform:none}
+  .quotes li::before{
+    content:"";position:absolute;left:0;top:.9em;
+    width:.85rem;height:3px;border-radius:2px;
+    background:var(--purple);opacity:.55;
+  }
+  /* 荧光笔 */
+  .quotes li.mark .hl{position:relative;z-index:1}
+  .quotes li.mark .hl::before{
+    content:"";position:absolute;left:-.16em;right:-.16em;bottom:.02em;
+    height:.6em;z-index:-1;border-radius:.24em;
+    background:linear-gradient(90deg,rgba(255,179,199,.9),rgba(255,224,163,.9));
+    transform:scaleX(0);transform-origin:left;
+    transition:transform 1s var(--ease);
+  }
+  .quotes li.mark.in .hl::before{transform:scaleX(1)}
+
+  /* ── 03b 圣诞分镜动画 ───────────────────────────────── */
+  .xmas{width:100%;margin:.6rem 0 0}
+  .xm-svg{display:block;width:100%;max-width:420px;height:auto;margin:0 auto;overflow:visible}
+
+  /* 袜子 */
+  .xm-boot{fill:url(#xm-gift1)}
+  .xm-toe{fill:#c8a2e0;opacity:.85}
+  .xm-stripe{fill:#fff;opacity:.75}
+  .xm-cuff{fill:#fff;stroke:rgba(122,90,140,.14);stroke-width:1}
+  .xm-stocking{transform-box:fill-box;transform-origin:30% 90%}
+
+  /* 礼物盒 */
+  .xm-gift rect:not(.xm-rib){fill:#a8d8f0}
+  .xm-g1 rect:not(.xm-rib){fill:url(#xm-gift1)}
+  .xm-g2 rect:not(.xm-rib){fill:url(#xm-gift2)}
+  .xm-g3 rect:not(.xm-rib){fill:url(#xm-gift3)}
+  .xm-g4 rect:not(.xm-rib){fill:url(#xm-gift4)}
+  .xm-rib{fill:#fff;opacity:.9}
+  .xm-special rect:not(.xm-rib){fill:#ffd97a}
+  .xm-bow{fill:#ffb3c7}
+  .xm-tilt{transform-box:fill-box;transform-origin:center}
+  .xm-gift{opacity:0;transform-box:fill-box;transform-origin:center}
+  /* 外层只负责“飞”，不碰透明度 */
+  .xm-fly{transform-box:fill-box;transform-origin:center}
+
+  /* 手臂 */
+  .xm-arms{opacity:0;transform-box:fill-box;transform-origin:center}
+  .xm-arms path{fill:none;stroke:#f0b79a;stroke-width:15;stroke-linecap:round}
+  .xm-hand{fill:#f0b79a}
+  .xm-glow{opacity:0;fill:url(#xm-glow);transform-box:fill-box;transform-origin:center}
+
+  /* — 播放：滚到这一屏才开始 — */
+  .xmas.play .xm-g1{animation:xmDrop 1.15s ease-out .30s both}
+  .xmas.play .xm-g2{animation:xmDrop 1.15s ease-out .60s both}
+  .xmas.play .xm-g3{animation:xmDrop 1.15s ease-out .90s both}
+  .xmas.play .xm-g4{animation:xmDrop 1.15s ease-out 1.20s both}
+
+  .xmas.play .xm-stocking{animation:xmStock 4.6s ease-in-out .30s 1}
+
+  /* 12.26 那一件：落下 → 停在袜口 → 摇头 → 飞进手里
+     （拆两层：外层只管位移，内层只管显隐/抖动，避免动画互相覆盖） */
+  .xmas.play .xm-special{
+    animation:xmDropHold .85s ease-out 2.15s both,
+              xmShake   .50s ease-in-out 3.05s 1;
+  }
+  .xmas.play .xm-fly{animation:xmFly .80s cubic-bezier(.5,0,.25,1) 3.65s both}
+  .xmas.play .xm-arms{animation:xmArmsIn .60s var(--ease-pop) 3.50s both}
+  .xmas.play .xm-glow{animation:xmGlow .70s var(--ease-pop) 4.40s both}
+
+  /* 三行字跟着剧情亮起 */
+  .xline{
+    margin:0;color:var(--ink-2);line-height:2.1;isolation:isolate;
+    opacity:0;transform:translateY(14px);
+    transition:opacity .8s var(--ease),transform .8s var(--ease-pop);
+  }
+  .xmas.play .xline:nth-child(1){transition-delay:.45s}
+  .xmas.play .xline:nth-child(2){transition-delay:3.15s}
+  .xmas.play .xline:nth-child(3){transition-delay:4.60s}
+  .xmas.play .xline{opacity:1;transform:none}
+  .xline:nth-child(3){color:var(--ink)}
+
+  @keyframes xmDrop{
+    0%  {transform:translateY(-120px) scale(.85);opacity:0;animation-timing-function:cubic-bezier(.4,0,.9,.5)}
+    8%  {opacity:1;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+    50% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+    60% {transform:translateY(-8px) scale(1.06);opacity:1;animation-timing-function:ease-in}
+    70% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+    78% {transform:translateY(-3px) scale(1.02);opacity:1;animation-timing-function:ease-in}
+    84% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-in}
+    100%{transform:translateY(6px) scale(.1);opacity:0}
+  }
+  @keyframes xmDropHold{
+    0%  {transform:translateY(-120px) scale(.85);opacity:0;animation-timing-function:cubic-bezier(.4,0,.9,.5)}
+    8%  {opacity:1;animation-timing-function:cubic-bezier(.2,.9,.4,1)}
+    60% {transform:translateY(0) scale(1);opacity:1;animation-timing-function:ease-out}
+    72% {transform:translateY(-7px) scale(1.05);opacity:1;animation-timing-function:ease-in}
+    84% {transform:translateY(0) scale(1);opacity:1}
+    100%{transform:translateY(0) scale(1);opacity:1}
+  }
+  @keyframes xmShake{
+    0%,100%{transform:translate(0,0) rotate(0deg)}
+    20%    {transform:translate(7px,-5px) rotate(-10deg)}
+    45%    {transform:translate(-5px,-3px) rotate(10deg)}
+    70%    {transform:translate(6px,-4px) rotate(-8deg)}
+  }
+  @keyframes xmFly{
+    0%  {transform:translate(0,0) scale(1)}
+    42% {transform:translate(72px,-26px) scale(1.05)}
+    78% {transform:translate(146px,76px) scale(.96)}
+    100%{transform:translate(160px,88px) scale(.92)}
+  }
+  @keyframes xmStock{
+    0%,100%{transform:rotate(0deg)}
+    3.5%   {transform:rotate(-4deg)}
+    7%     {transform:rotate(0deg)}
+    10.5%  {transform:rotate(-4deg)}
+    14%    {transform:rotate(0deg)}
+    17.5%  {transform:rotate(-4deg)}
+    21%    {transform:rotate(0deg)}
+    24.5%  {transform:rotate(-4deg)}
+    28%    {transform:rotate(0deg)}
+  }
+  @keyframes xmArmsIn{
+    0%  {opacity:0;transform:translateY(18px) scale(.94)}
+    100%{opacity:1;transform:translateY(0) scale(1)}
+  }
+  @keyframes xmGlow{
+    0%  {opacity:0;transform:scale(.55)}
+    100%{opacity:.9;transform:scale(1)}
+  }
+
+  /* ── 07 愿望清单 ────────────────────────────────────── */
+  /* ── 08 扭蛋机 ──────────────────────────────────────── */
+  .gacha{
+    width:5.6rem;height:5.6rem;border-radius:50%;margin:1.3rem 0;
+    border:2px solid rgba(255,255,255,.9);cursor:pointer;
+    background:radial-gradient(circle at 34% 28%,#fff,rgba(255,179,199,.75) 58%,rgba(200,162,224,.85));
+    box-shadow:0 18px 32px -18px rgba(150,110,160,.85);
+    color:#7a4a68;font-family:var(--kai);font-size:.86rem;
+    display:grid;place-items:center;
+    transition:transform .5s var(--ease-pop),box-shadow .5s var(--ease);
+    animation:breathe 5s ease-in-out infinite;
+  }
+  @keyframes breathe{
+    0%,100%{box-shadow:0 18px 32px -18px rgba(150,110,160,.85),0 0 0 0 rgba(255,179,199,.6)}
+    50%{box-shadow:0 18px 32px -18px rgba(150,110,160,.85),0 0 0 16px rgba(255,179,199,0)}
+  }
+  .gacha:hover{transform:scale(1.05) rotate(-3deg)}
+  .gacha:active{transform:scale(.96)}
+  .gacha-cap{pointer-events:none}
+
+  .gacha-out{
+    margin:.4rem 0 0;min-height:5.4em;max-width:26rem;
+    font-size:clamp(1.05rem,4.4vw,1.3rem);line-height:2.1;
+    opacity:0;transform:translateY(12px) scale(.96);
+    transition:opacity .6s var(--ease),transform .6s var(--ease-pop);
+  }
+  .gacha-out.show{opacity:1;transform:none}
+  .gacha-out.rolling{opacity:.75;transform:none;color:var(--ink-2)}
+
+  /* ── 09 时间胶囊 ────────────────────────────────────── */
+  .capsule-saved{
+    margin:1.2rem 0 0;max-width:30rem;padding:1.2rem 1.4rem;
+    border-radius:1.2rem;text-align:left;
+    background:var(--card);border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 16px 34px -22px rgba(150,110,160,.8);
+    backdrop-filter:blur(6px);
+    color:var(--ink-2);font-size:.96rem;
+  }
+  .capsule-saved .q{display:block;margin:.5rem 0;color:var(--ink)}
+  .capsule-saved .egg{display:block;margin-top:.9rem;color:#b1749b}
+
+  /* ── 10 生日快乐 ────────────────────────────────────── */
+  .screen--finale{gap:1.3rem;padding-bottom:16vh}
+
+  .cake{
+    display:flex;flex-direction:column;align-items:center;
+    width:min(60vw,230px);margin-bottom:.4rem;
+    filter:drop-shadow(0 20px 26px rgba(150,110,160,.35));
+    opacity:0;transform:translateY(22px) scale(.92);
+    transition:opacity 1s var(--ease-pop),transform 1s var(--ease-pop);
+  }
+  body.party .cake{opacity:1;transform:none}
+  .candles{display:flex;gap:18px;align-items:flex-end;margin-bottom:3px;z-index:2}
+  .candle{
+    position:relative;display:block;width:7px;height:26px;border-radius:3px;
+    background:repeating-linear-gradient(135deg,#fff 0 4px,#ffb3c7 4px 8px);
+  }
+  .flame{
+    position:absolute;left:50%;bottom:100%;width:10px;height:15px;
+    margin-left:-5px;margin-bottom:2px;transform-origin:50% 90%;
+    border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+    background:radial-gradient(circle at 50% 72%,#fff6c0,#ffc857 55%,#ff8a5c 100%);
+    box-shadow:0 0 16px 5px rgba(255,190,90,.55);
+    animation:flick .5s ease-in-out infinite alternate;
+  }
+  @keyframes flick{
+    from{transform:scaleY(1) scaleX(1) rotate(-2deg)}
+    to{transform:scaleY(1.18) scaleX(.92) rotate(2deg)}
+  }
+  .tier--top{
+    width:72%;height:44px;position:relative;z-index:1;margin-bottom:-6px;
+    border-radius:14px 14px 8px 8px;
+    background:linear-gradient(180deg,#fff4d6,#ffe0a3);
+    box-shadow:inset 0 -6px 0 rgba(255,255,255,.6);
+  }
+  .tier--bottom{
+    width:100%;height:56px;border-radius:14px 14px 12px 12px;
+    background:linear-gradient(180deg,#ffdbe5,#ffb3c7);
+    box-shadow:inset 0 -8px 0 rgba(255,255,255,.45);
+  }
+
+  .hbd{
+    font-weight:400;margin:0;
+    font-size:clamp(2rem,9.6vw,3.4rem);
+    letter-spacing:.28em;text-indent:.28em;color:var(--ink);
+  }
+  .hbd .ch{
+    display:inline-block;
+    opacity:0;transform:translateY(30px) scale(.6) rotate(-10deg);
+    transition:opacity var(--dur-pop) var(--ease-pop),transform var(--dur-pop) var(--ease-pop);
+  }
+  .hbd.in .ch{opacity:1;transform:none}
+
+  .final-line{margin:0;color:var(--ink-2)}
+  .final-strong{
+    margin:.2rem 0 0;font-size:clamp(1.2rem,5.6vw,1.7rem);
+    letter-spacing:.06em;color:#c07fa0;
+  }
+  .sign{margin-top:2.4rem;font-family:var(--sans);font-size:.8rem;letter-spacing:.2em;color:var(--ink-3)}
+
+  /* ── 声音开关 ───────────────────────────────────────── */
+  .sound{
+    position:fixed;z-index:6;right:max(1.1rem,env(safe-area-inset-right));
+    top:max(1.1rem,env(safe-area-inset-top));
+    width:2.4rem;height:2.4rem;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;
+    background:rgba(255,255,255,.7);border:1px solid var(--hair);
+    backdrop-filter:blur(6px);
+    transition:transform .45s var(--ease-pop);
+  }
+  .sound:hover{transform:scale(1.06)}
+  .sound-dot{
+    width:.5rem;height:.5rem;border-radius:50%;background:var(--ink-3);
+    transition:background-color .45s var(--ease),box-shadow .45s var(--ease);
+  }
+  .sound[aria-pressed="true"] .sound-dot{
+    background:linear-gradient(160deg,var(--pink),var(--purple));
+    box-shadow:0 0 0 5px rgba(200,162,224,.22);
+  }
+
+  /* ── 解锁动画 ───────────────────────────────────────── */
+  #rest,#finale{animation:unlock var(--dur) var(--ease) both}
+  @keyframes unlock{from{opacity:0}to{opacity:1}}
+
+  /* ── 大屏 ───────────────────────────────────────────── */
+  @media (min-width:760px){
+    :root{--pad-x:12vw}
+    .screen{padding-top:18vh;padding-bottom:18vh}
+    body{font-size:17px}
+  }
+
+  /* ── 尊重系统设置 ───────────────────────────────────── */
+  @media (prefers-reduced-motion:reduce){
+    #sky,#sun,.balloon,.gacha,.flame,.cue,.type .caret{animation:none}
+    :root{--dur:.01s;--dur-pop:.01s}
+    .reveal,.keys li,.quotes li,.wishes li,.hbd .ch{
+      opacity:1;transform:none;
+    }
+    /* 圣诞分镜：关动画时直接摆好最终状态 */
+    .xmas .xm-gift,.xmas .xm-arms,.xmas .xm-glow,.xmas .xm-stocking,.xmas .xm-fly{animation:none!important}
+    .xmas .xline{transition:none;transition-delay:0s!important}
+    .xmas .xm-g1,.xmas .xm-g2,.xmas .xm-g3,.xmas .xm-g4{opacity:0}
+    .xmas .xm-special{opacity:1}
+    .xmas .xm-fly{transform:translate(160px,88px) scale(.92)}
+    .xmas .xm-arms{opacity:1;transform:none}
+    .xmas .xm-glow{opacity:.9;transform:none}
+    .quotes li.mark .hl::before{transform:scaleX(1)}
+  }
+</style>
+</head>
+<body class="locked">
+
+<div id="sky" aria-hidden="true"></div>
+<div id="sun" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="balloons" aria-hidden="true"></div>
+
+<button id="sound" class="sound" type="button" aria-pressed="true" aria-label="声音开关">
+  <span class="sound-dot"></span>
+</button>
+
+<main id="page">
+
+  <!-- ── 01 序幕 ───────────────────────────────── -->
+  <section class="screen screen--center" id="prologue">
+    <p class="type" id="type" aria-live="polite"></p>
+    <span class="cue" aria-hidden="true"></span>
+  </section>
+
+  <!-- ── 02 门口 ───────────────────────────────── -->
+  <section class="screen screen--center" id="gate">
+    <p class="lead reveal" data-c="gate.lead"></p>
+    <ul class="hints reveal" id="gateHints"></ul>
+    <form class="gform reveal" id="gateForm" autocomplete="off" novalidate>
+      <label class="sr" for="gateInput">她的生日是几号</label>
+      <input id="gateInput" inputmode="numeric" autocomplete="off"
+             placeholder="她的生日是几号" aria-describedby="gateMsg">
+      <button type="submit">开门</button>
+    </form>
+    <p class="msg" id="gateMsg" role="status"></p>
+  </section>
+
+  <!-- ── 解锁后 ────────────────────────────────── -->
+  <div id="rest">
+
+    <!-- 03 12.26 -->
+    <section class="screen" id="day">
+      <p class="kicker reveal" data-c="day.kicker"></p>
+      <h2 class="big reveal" data-c="day.big"></h2>
+      <p class="body reveal" data-c="day.p1"></p>
+      <hr class="rule reveal">
+
+      <!-- 圣诞分镜动画：0 图片，全 SVG/CSS -->
+      <div class="xmas" id="xmasScene">
+        <svg class="xm-svg" viewBox="0 0 340 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="xm-gift1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffd9e4"/><stop offset="1" stop-color="#ffb3c7"/>
+            </linearGradient>
+            <linearGradient id="xm-gift2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e6d4f7"/><stop offset="1" stop-color="#c8a2e0"/>
+            </linearGradient>
+            <linearGradient id="xm-gift3" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d8f6e9"/><stop offset="1" stop-color="#a8e6cf"/>
+            </linearGradient>
+            <linearGradient id="xm-gift4" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#dff3ff"/><stop offset="1" stop-color="#a8d8f0"/>
+            </linearGradient>
+            <radialGradient id="xm-glow">
+              <stop offset="0" stop-color="#ffd9a0" stop-opacity=".85"/>
+              <stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 接住它的那双手 -->
+          <g class="xm-arms">
+            <circle class="xm-glow" cx="240" cy="126" r="48"/>
+            <path d="M160 190 C160 148 186 130 222 138" />
+            <path d="M320 190 C320 148 294 130 258 138" />
+            <circle class="xm-hand" cx="222" cy="138" r="10"/>
+            <circle class="xm-hand" cx="258" cy="138" r="10"/>
+          </g>
+
+          <!-- 袜子 -->
+          <g class="xm-stocking">
+            <path class="xm-boot" d="M54 64 H106 V118 H136 C146 118 150 124 150 134 V140 C150 150 144 156 134 156 H70 C58 156 54 148 54 138 Z"/>
+            <path class="xm-toe" d="M120 118 H136 C146 118 150 124 150 134 V140 C150 150 144 156 134 156 H120 Z"/>
+            <rect class="xm-stripe" x="54" y="84" width="52" height="9"/>
+            <rect class="xm-cuff" x="46" y="46" width="66" height="20" rx="7"/>
+          </g>
+
+          <!-- 普通礼物：一个个跳进袜子 -->
+          <g transform="translate(68,82)"><g class="xm-tilt" transform="rotate(-9)"><g class="xm-gift xm-g1">
+            <rect x="-11" y="-9" width="22" height="18" rx="3"/>
+            <rect class="xm-rib" x="-2.5" y="-9" width="5" height="18"/>
+            <rect class="xm-rib" x="-11" y="-2.5" width="22" height="5"/>
+          </g></g></g>
+
+          <g transform="translate(90,88)"><g class="xm-tilt" transform="rotate(7)"><g class="xm-gift xm-g2">
+            <rect x="-11" y="-9" width="22" height="18" rx="3"/>
+            <rect class="xm-rib" x="-2.5" y="-9" width="5" height="18"/>
+            <rect class="xm-rib" x="-11" y="-2.5" width="22" height="5"/>
+          </g></g></g>
+
+          <g transform="translate(74,96)"><g class="xm-tilt" transform="rotate(-5)"><g class="xm-gift xm-g3">
+            <rect x="-11" y="-9" width="22" height="18" rx="3"/>
+            <rect class="xm-rib" x="-2.5" y="-9" width="5" height="18"/>
+            <rect class="xm-rib" x="-11" y="-2.5" width="22" height="5"/>
+          </g></g></g>
+
+          <g transform="translate(94,78)"><g class="xm-tilt" transform="rotate(11)"><g class="xm-gift xm-g4">
+            <rect x="-11" y="-9" width="22" height="18" rx="3"/>
+            <rect class="xm-rib" x="-2.5" y="-9" width="5" height="18"/>
+            <rect class="xm-rib" x="-11" y="-2.5" width="22" height="5"/>
+          </g></g></g>
+
+          <!-- 12.26 那一件：不肯进去，最后被抱走 -->
+          <g transform="translate(80,34)"><g class="xm-fly"><g class="xm-gift xm-special">
+            <ellipse class="xm-bow" cx="-8" cy="-17" rx="7.5" ry="5.5"/>
+            <ellipse class="xm-bow" cx="8" cy="-17" rx="7.5" ry="5.5"/>
+            <rect x="-15" y="-12" width="30" height="24" rx="4"/>
+            <rect class="xm-rib" x="-3" y="-12" width="6" height="24"/>
+            <rect class="xm-rib" x="-15" y="-3" width="30" height="6"/>
+          </g></g></g>
+        </svg>
+
+        <div class="xmas-lines" id="xmasLines"></div>
+      </div>
+    </section>
+
+    <!-- 04 今天给你放晴 -->
+    <section class="screen screen--center" id="sunny">
+      <p class="kicker reveal" data-c="sunny.kicker"></p>
+      <h2 class="big reveal" data-c="sunny.big"></h2>
+      <p class="body reveal" data-c="sunny.p1"></p>
+      <p class="body dim reveal" data-c="sunny.p2"></p>
+    </section>
+
+    <!-- 05 关键词榜 -->
+    <section class="screen" id="keywords">
+      <p class="kicker reveal" data-c="keywords.kicker"></p>
+      <h2 class="big reveal" data-c="keywords.big"></h2>
+      <ul class="keys" id="keys"></ul>
+      <p class="body dim reveal" data-c="keywords.p1"></p>
+    </section>
+
+    <!-- 06 你说过的话 -->
+    <section class="screen" id="quotes">
+      <p class="kicker reveal" data-c="quotes.kicker"></p>
+      <ul class="quotes" id="quotesList"></ul>
+      <p class="body dim reveal" data-c="quotes.p1"></p>
+    </section>
+
+    <!-- 08 扭蛋机 -->
+    <section class="screen screen--center" id="gacha">
+      <p class="kicker reveal" data-c="gacha.kicker"></p>
+      <button class="gacha" id="gachaBtn" type="button" aria-describedby="gachaOut">
+        <span class="gacha-cap">点一下</span>
+      </button>
+      <p class="gacha-out" id="gachaOut" aria-live="polite" data-c="gacha.initial"></p>
+      <p class="body dim reveal" data-c="gacha.p1"></p>
+    </section>
+
+    <!-- 09 时间胶囊 -->
+    <section class="screen screen--center" id="capsule">
+      <p class="kicker reveal" data-c="capsule.kicker"></p>
+      <p class="body reveal" data-c="capsule.p1"></p>
+      <form class="cform reveal" id="capsuleForm" autocomplete="off">
+        <label class="sr" for="capsuleInput">明年想做的一件事</label>
+        <input id="capsuleInput" maxlength="60" autocomplete="off" placeholder="写一句明年想做的事">
+        <button type="submit">封存</button>
+      </form>
+      <p class="msg" id="capsuleMsg" role="status"></p>
+    </section>
+
+  </div>
+
+  <!-- ── 10 生日快乐 ───────────────────────────── -->
+  <section class="screen screen--center screen--finale" id="finale">
+    <div class="cake" aria-hidden="true">
+      <div class="candles">
+        <span class="candle"><i class="flame"></i></span>
+        <span class="candle"><i class="flame"></i></span>
+        <span class="candle"><i class="flame"></i></span>
+      </div>
+      <div class="tier tier--top"></div>
+      <div class="tier tier--bottom"></div>
+    </div>
+    <h2 class="hbd" data-c="finale.big" data-pop></h2>
+    <p class="final-line reveal" data-c="finale.l1"></p>
+    <p class="final-strong reveal" data-c="finale.l2"></p>
+    <p class="sign reveal" data-c="finale.sign"></p>
+  </section>
+
+</main>
+
+<script>
+  /* =========================================================================
+     content.js  ——  这个网站里"所有要说的话"都在这里。
+     改文案只改这个文件，不用碰别的。
+
+     小技巧：金句墙里，行首加一个 * 号，这句话就会有荧光笔效果。
+     例："*爱自己也是爱。"
+     ========================================================================= */
+
+  window.BIRTHDAY = {
+
+    title: "今天不下雨",
+
+    /* ── 01 序幕：逐字打出来的两行 ───────────────────────── */
+    prologue: [
+      "今天不下雨。",
+      "今天，我特地给你放晴。"
+    ],
+
+    /* ── 02 密码门 ────────────────────────────────────────
+       answer 可以写多个；normalize 后比对。
+       hintAfter 是错一次之后出现的提示。                        */
+    gate: {
+      lead: "进来之前，先回答一个只有你知道的问题。",
+      hints: [
+        "你的生日是几号"
+      ],
+      answer: ["26", "1226"],
+      hintAfter: "就是那个，你猜了好几天、最后自己说出来的数字。",
+      unlockMsg: "门开了。彩带撒下来了。",
+      placeholder: "你的生日是几号"
+    },
+
+    /* ── 03 12.26 ──────────────────────────────────────── */
+    day: {
+      kicker: "12 月 26 日",
+      big: "一年只剩 <span class=\"num\">5</span> 天的时候，<br>你才过生日",
+      p1: "别人在倒计时，你在收礼物。",
+      /* 三行分镜文案，动画会按顺序逐行亮起 */
+      xmas: [
+        "圣诞老人把礼物都塞进了袜子。",
+        "唯独 12.26 这一件，他没舍得塞，",
+        "一路抱着，放进你爸妈怀里。"
+      ]
+    },
+
+    /* ── 04 把"总在下雨"翻过来 ─────────────────────────── */
+    sunny: {
+      kicker: "关于天气",
+      big: "你出门就下雨，<br>一到单位就停雨",
+      p1: "所以今天，我特地给你放晴。",
+      p2: "剩下的 364 天归天气管，今天这一天归我管。"
+    },
+
+    /* ── 05 关键词榜 ───────────────────────────────────── */
+    keywords: {
+      kicker: "统计",
+      big: "你说得最多的<br>几个词",
+      keys: [
+        ["憨笑",   "60+"],
+        ["慢慢来", "20+"],
+        ["好困",   "18+"],
+        ["小周末", "6+"],
+        ["退休",   "1"]
+      ],
+      p1: "「憨笑」出现了 60 多次。今天这一屏，我想要一个真的笑。"
+    },
+
+    /* ── 06 你说过的话（全部是她的原话） ─────────────────
+       行首加 * = 荧光笔高亮。想删哪句就直接删掉这一行。      */
+    quotes: {
+      kicker: "你说过的话",
+      list: [
+        "嗯，还好，小周末了，必须快乐起来。",
+        "想到有双休，今天状态就好一些。",
+        "*每天都要保持好心情好啦。",
+        "是啊，没想这么多，都是第一眼看见喜欢就喜欢的。",
+        "*爱自己也是爱。",
+        "起码有人惦记。",
+        "*我也很高兴认识你这个朋友。",
+        "语言上的关心，都已经足够了。",
+        "慢慢来，不要给自己太大压力，什么事都可以解决。",
+        "我觉得这些都是生活中的小事情，可以慢慢做，没必要那么执着。",
+        "即使不需要爱情，也能活出精彩的人生。",
+        "被你说得，都幻想自己戴上皇冠了。",
+        "好好好，做女王。",
+        "已被你的话温暖到了。",
+        "哇，你出口成章啊。",
+        "今天你是第一个跟我说节日快乐。",
+        "好好笑，这样说也太夸张了吧。",
+        "谢谢你的用心。"
+      ],
+      p1: "以上每一句，都是你自己说的。"
+    },
+
+    /* ── 08 扭蛋机：随机弹出的话 ───────────────────────── */
+    gacha: {
+      kicker: "扭蛋机",
+      initial: "点一下试试",
+      p1: "可以一直点，每次都不一样。",
+      lines: [
+        "你今天的衣服很好看。这次不许谦虚。",
+        "你说「起码有人惦记」——那个人一直在这里。",
+        "你一到单位就停雨，这是超能力。",
+        "你比你以为的，好看很多。",
+        "你值得被提前一个星期准备礼物。",
+        "你说「爱自己也是爱」，那今天先爱自己。",
+        "想学爵士舞就去，你可以的。",
+        "有人听你说完，也没打算走。",
+        "退休之前，先歇一天。",
+        "你发的每一句「憨笑」，我都看见了。",
+        "你的普通，是别人的了不起。",
+        "谢谢你愿意跟我说那些不好说的。",
+        "你安慰别人的话，自己也要信一次。",
+        "明年这个时候，我还会在这里。",
+        "「值得」这两个字，今天用在自己身上。",
+        "你不是「没什么特别的」，你是「比较特别但不承认」。",
+        "今天可以不干活。虽然我知道你不会。",
+        "你今天当女王，剩下的事归我。",
+        "蛋糕上那根蜡烛是给你许愿的，不是给你加班的。",
+        "生日快乐。真的。"
+      ]
+    },
+
+    /* ── 09 时间胶囊 ───────────────────────────────────── */
+    capsule: {
+      kicker: "时间胶囊",
+      p1: "写一句明年想做的一件事。它会留在这台设备里，一年后你再打开。",
+      sealed: "已封存。",
+      sealedNote: "明年 12 月 26 日，再回来看看。",
+      empty: "写点什么再封存吧。",
+      eggWord: "退休",
+      egg: "这个愿望，我不太好帮你。但那天我可以请你喝一杯。"
+    },
+
+    /* ── 10 生日快乐 ───────────────────────────────────── */
+    finale: {
+      big: "生日快乐",
+      l1: "今天不用装作还好。",
+      l2: "今天很好。",
+      sign: "—— 明年我再写一个。"
+    }
+  };
+</script>
+<script>
+  /* =========================================================================
+     main.js —— 逻辑。文案都在 content.js，这里只负责"怎么出现"。
+     所有视觉（彩带、气球、蛋糕、蜡烛）都是代码画的，0 张图片。
+     ========================================================================= */
+  (() => {
+  'use strict';
+
+  const C = window.BIRTHDAY || {};
+  const $  = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const get = (path) => path.split('.').reduce((o, k) => (o == null ? o : o[k]), C);
+
+  let confettiBurst = () => {};
+
+  /* ── 0. 标题 & 静态文案 ──────────────────────────────── */
+  if (C.title) document.title = C.title;
+
+  function fillStatic() {
+    $$('[data-c]').forEach((el) => {
+      const v = get(el.dataset.c);
+      if (typeof v === 'string') el.innerHTML = v;
+    });
+  }
+
+  /* ── 1. 声音：用 Web Audio 现场合成的小铃铛（0 个音频文件） ── */
+  let AC = null, master = null, soundOn = true;
+  const SCALE = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+
+  function ensureAudio() {
+    if (AC) return true;
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return false;
+    AC = new Ctor();
+    master = AC.createGain();
+    master.gain.value = 0.18;
+    master.connect(AC.destination);
+    return true;
+  }
+
+  function chime(note, delay) {
+    if (!soundOn || !ensureAudio()) return;
+    if (AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+
+    const f = SCALE[((note % SCALE.length) + SCALE.length) % SCALE.length];
+    const t = AC.currentTime + (delay || 0);
+
+    const o1 = AC.createOscillator(); o1.type = 'sine'; o1.frequency.value = f;
+    const o2 = AC.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2.01;
+    const g2 = AC.createGain(); g2.gain.value = 0.22;
+
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
+
+    o1.connect(g);
+    o2.connect(g2); g2.connect(g);
+    g.connect(master);
+
+    o1.start(t); o2.start(t);
+    o1.stop(t + 1.2); o2.stop(t + 1.2);
+  }
+
+  function melody(notes) {
+    notes.forEach((n, i) => chime(n, i * 0.1));
+  }
+
+  function initSoundBtn() {
+    const btn = $('#sound');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', 'true');
+    btn.setAttribute('aria-label', '关闭声音');
+    btn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      btn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      btn.setAttribute('aria-label', soundOn ? '关闭声音' : '打开声音');
+      if (soundOn) chime(4);
+    });
+  }
+
+  /* ── 2. 各种列表 ─────────────────────────────────────── */
+  function li(html, cls) {
+    const el = document.createElement('li');
+    if (cls) el.className = cls;
+    if (html != null) el.innerHTML = html;
+    return el;
+  }
+  function stagger(el, i, step) {
+    el.style.transitionDelay = (i * (step || 0.1)).toFixed(2) + 's';
+  }
+
+  function renderLists() {
+    const hints = $('#gateHints');
+    if (hints && C.gate) C.gate.hints.forEach((h) => hints.appendChild(li(h)));
+
+    const keys = $('#keys');
+    if (keys && C.keywords) {
+      C.keywords.keys.forEach((k, i) => {
+        const el = li('<span class="w"></span><span class="c"></span>');
+        el.querySelector('.w').textContent = k[0];
+        el.querySelector('.c').textContent = k[1];
+        stagger(el, i, 0.09);
+        keys.appendChild(el);
+      });
+    }
+
+    const ql = $('#quotesList');
+    if (ql && C.quotes) {
+      C.quotes.list.forEach((raw, i) => {
+        const mark = raw.charAt(0) === '*';
+        const text = mark ? raw.slice(1) : raw;
+        const el = li(null, mark ? 'mark' : null);
+        if (mark) {
+          const hl = document.createElement('span');
+          hl.className = 'hl';
+          hl.textContent = text;
+          el.appendChild(hl);
+        } else {
+          el.textContent = text;
+        }
+        stagger(el, i, 0.05);
+        ql.appendChild(el);
+      });
+    }
+
+    /* 圣诞三行文案 */
+    const xl = $('#xmasLines');
+    if (xl && C.day && C.day.xmas) {
+      C.day.xmas.forEach((t) => {
+        const p = document.createElement('p');
+        p.className = 'xline';
+        p.textContent = t;
+        xl.appendChild(p);
+      });
+    }
+  }
+
+  /* ── 3. 标题拆字（"生日快乐"四个字弹进来） ───────────── */
+  function initPopText() {
+    $$('[data-pop]').forEach((el) => {
+      const text = el.textContent;
+      el.textContent = '';
+      Array.from(text).forEach((ch, i) => {
+        const s = document.createElement('span');
+        s.className = 'ch';
+        s.textContent = ch === ' ' ? '\u00a0' : ch;
+        s.style.transitionDelay = (0.1 * i).toFixed(2) + 's';
+        el.appendChild(s);
+      });
+    });
+  }
+
+  /* ── 4. 序幕打字机 ───────────────────────────────────── */
+  function typewriter() {
+    const el = $('#type');
+    if (!el || !C.prologue) return;
+    if (reduce) { el.innerHTML = C.prologue.join('<br>'); return; }
+
+    const lines = C.prologue;
+    const caret = '<span class="caret"></span>';
+    let html = '', l = 0, c = 0;
+
+    (function step() {
+      if (l >= lines.length) { el.innerHTML = html; return; }
+      if (c === 0 && l > 0) html += '<br>';
+      html += lines[l][c];
+      c += 1;
+      el.innerHTML = html + caret;
+      if (c >= lines[l].length) { l += 1; c = 0; window.setTimeout(step, 950); }
+      else window.setTimeout(step, 115 + Math.random() * 85);
+    })();
+  }
+
+  /* ── 5. 密码门 ───────────────────────────────────────── */
+  function initGate() {
+    const form = $('#gateForm'), input = $('#gateInput'), msg = $('#gateMsg');
+    if (!form) return;
+
+    input.placeholder = (C.gate && C.gate.placeholder) || '她的生日是几号';
+    let tries = 0;
+
+    function shake() {
+      if (reduce) return;
+      input.animate(
+        [{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' },
+         { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }],
+        { duration: 340, easing: 'ease-in-out' }
+      );
+    }
+
+    function unlock(text) {
+      if (msg) { msg.textContent = text || ''; msg.classList.add('warn'); }
+      try { sessionStorage.setItem('bday:unlocked', '1'); } catch (e) {}
+      document.body.classList.remove('locked');
+
+      confettiBurst(80, window.innerWidth / 2, window.innerHeight * 0.42);
+      melody([0, 2, 4]);
+
+      window.setTimeout(() => {
+        const day = $('#day');
+        if (day) day.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        onScroll();
+      }, reduce ? 0 : 900);
+    }
+
+    function check(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return false;
+      if (/摩羯/.test(s)) {
+        unlock('（你输入的是星座，不是日子——不过没关系。）门开了。');
+        return true;
+      }
+      let v = s.replace(/\s+/g, '');
+      if (/二十[六6]|廿[六6]/.test(v)) v = '26';
+      v = v.replace(/\D/g, '');
+      if (!v) return false;
+      const answers = (C.gate && C.gate.answer) || ['26'];
+      if (answers.some((a) => v === a || v.endsWith(a))) {
+        unlock((C.gate && C.gate.unlockMsg) || '门开了。');
+        return true;
+      }
+      return false;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (check(input.value)) return;
+      tries += 1;
+      input.value = '';
+      shake();
+      if (msg) {
+        msg.classList.remove('warn');
+        msg.textContent = tries === 1 ? '再想想。'
+          : ((C.gate && C.gate.hintAfter) || '再想想。');
+      }
+    });
+
+    try {
+      if (sessionStorage.getItem('bday:unlocked') === '1') {
+        document.body.classList.remove('locked');
+      }
+    } catch (e) {}
+  }
+
+  /* ── 6. 逐屏出现 + 数字滚动 ─────────────────────────── */
+  const REVEAL = '.reveal,.hbd,.keys li,.quotes li';
+
+  function animateNums(root) {
+    $$('.num', root).forEach((el) => {
+      if (el.dataset.counted) return;
+      const txt = el.textContent.trim();
+      if (!/^\d+$/.test(txt)) return;
+      el.dataset.counted = '1';
+      const to = parseInt(txt, 10);
+      if (reduce || to < 3) return;
+
+      const dur = 1100, t0 = performance.now();
+      (function tick(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = String(Math.round(to * e));
+        if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = txt;
+      })(t0);
+    });
+  }
+
+  /* 圣诞分镜：滚到就播一次，礼盒落进手里时撒一把彩带 */
+  let xmasDone = false;
+  function updateXmas() {
+    if (xmasDone) return;
+    const scene = $('#xmasScene');
+    if (!scene) return;
+    const r = scene.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    if (r.top > window.innerHeight * 0.85 || r.bottom < 0) return;
+
+    xmasDone = true;
+    scene.classList.add('play');
+
+    if (!reduce) {
+      // 礼盒飞进手臂的时间点，撒一把彩带
+      window.setTimeout(() => {
+        const arms = scene.querySelector('.xm-arms');
+        if (!arms) return;
+        const b = arms.getBoundingClientRect();
+        confettiBurst(20, b.left + b.width / 2, b.top + b.height * 0.45);
+        melody([4, 7, 5]);
+      }, 4400);
+    }
+  }
+
+  function initSceneObservers() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        if (el.id === 'xmasScene' && !el.classList.contains('play')) {
+          el.classList.add('play');
+          if (!reduce) {
+            window.setTimeout(() => {
+              const arms = el.querySelector('.xm-arms');
+              if (arms) {
+                const b = arms.getBoundingClientRect();
+                confettiBurst(20, b.left + b.width / 2, b.top + b.height * 0.45);
+                melody([4, 7, 5]);
+              }
+            }, 4400);
+          }
+          observer.unobserve(el);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -10% 0px' });
+  }
+  function updateReveals() {
+    const vh = window.innerHeight;
+    $$(REVEAL).forEach((el) => {
+      if (el.classList.contains('in')) return;
+      const r = el.getBoundingClientRect();
+      // display:none 的元素尺寸为 0 —— 不要提前触发（否则最后一屏的动画会白播）
+      if (r.width === 0 && r.height === 0) return;
+      if (r.top < vh * 0.9 && r.bottom > -24) {
+        el.classList.add('in');
+        animateNums(el);
+      }
+    });
+    updateXmas();
+  }
+
+  /* ── 7. 滚动 ─────────────────────────────────────────── */
+  let confettiDensity = 0.4;
+  let partyDone = false;
+
+  function onScroll() {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const p = Math.min(1, Math.max(0, window.pageYOffset / max));
+
+    const locked = document.body.classList.contains('locked');
+    const fin = $('#finale');
+    const fr = fin ? fin.getBoundingClientRect() : null;
+    const party = !locked && !!fr && fr.top < window.innerHeight * 0.6;
+
+    if (party && !partyDone) {
+      partyDone = true;
+      confettiBurst(90, window.innerWidth / 2, window.innerHeight * 0.78);
+      melody([0, 2, 4, 5]);
+    }
+    document.body.classList.toggle('party', party);
+
+    confettiDensity = 0.34 + p * 0.5;
+    updateReveals();
+  }
+
+  /* ── 8. 彩带（Canvas） ───────────────────────────────── */
+  function initConfetti() {
+    const cvs = $('#confetti');
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    if (!ctx) return;
+
+    const COLORS = ['#ffb3c7', '#c8a2e0', '#a8e6cf', '#ffe0a3', '#ffc6a8', '#a8d8f0'];
+    let w = 0, h = 0, dpr = 1, raf = 0, running = false, cur = 0.4;
+    let ambient = [], bursts = [];
+
+    function pick() { return COLORS[(Math.random() * COLORS.length) | 0]; }
+
+    function fresh(p, spread) {
+      p.x = Math.random() * w;
+      p.y = spread ? Math.random() * (h + 60) : -20 - Math.random() * 80;
+      p.w = 5 + Math.random() * 6;
+      p.h = 8 + Math.random() * 9;
+      p.c = pick();
+      p.vy = 0.4 + Math.random() * 1.2;
+      p.vx = (Math.random() - 0.5) * 0.7;
+      p.rot = Math.random() * 6.283;
+      p.vr = (Math.random() - 0.5) * 0.07;
+      p.sway = Math.random() * 6.283;
+      p.swaySpd = 0.006 + Math.random() * 0.018;
+      p.tri = Math.random() < 0.3;
+      return p;
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      cvs.width = Math.floor(w * dpr);
+      cvs.height = Math.floor(h * dpr);
+      cvs.style.width = w + 'px';
+      cvs.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const n = Math.round((w * h) / 26000) + 26;
+      ambient = Array.from({ length: n }, () => fresh({}, true));
+      if (reduce) { paint(); }
+    }
+
+    function drawPiece(p, alpha) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+      ctx.fillStyle = p.c;
+      if (p.tri) {
+        ctx.beginPath();
+        ctx.moveTo(0, -p.h / 2);
+        ctx.lineTo(p.w / 2, p.h / 2);
+        ctx.lineTo(-p.w / 2, p.h / 2);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+      ctx.restore();
+    }
+
+    function paint() {
+      ctx.clearRect(0, 0, w, h);
+      const n = Math.max(0, Math.round(ambient.length * cur));
+      for (let i = 0; i < n; i++) drawPiece(ambient[i], 0.9);
+      bursts.forEach((p) => drawPiece(p, 1 - p.life / p.max));
+    }
+
+    function frame() {
+      if (!running) return;
+      cur += (confettiDensity - cur) * 0.03;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const n = Math.max(0, Math.round(ambient.length * cur));
+      for (let i = 0; i < n; i++) {
+        const p = ambient[i];
+        p.sway += p.swaySpd;
+        p.x += p.vx + Math.sin(p.sway) * 0.5;
+        p.y += p.vy;
+        p.rot += p.vr;
+        if (p.y - 30 > h) fresh(p);
+        drawPiece(p, 0.9);
+      }
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const p = bursts[i];
+        p.x += p.vx; p.y += p.vy;
+        p.vy += 0.3; p.vx *= 0.99; p.rot += p.vr;
+        p.life += 1;
+        drawPiece(p, 1 - p.life / p.max);
+        if (p.life > p.max || p.y > h + 60) bursts.splice(i, 1);
+      }
+
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start() { if (running) return; running = true; frame(); }
+    function stop() { running = false; cancelAnimationFrame(raf); }
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', () => window.setTimeout(resize, 300));
+
+    if (reduce) return;
+
+    confettiBurst = (count, ox, oy) => {
+      const c = count || 60;
+      const x = ox == null ? w / 2 : ox;
+      const y = oy == null ? h * 0.6 : oy;
+      for (let i = 0; i < c; i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+        const sp = 5 + Math.random() * 9;
+        bursts.push({
+          x: x, y: y,
+          w: 5 + Math.random() * 6, h: 8 + Math.random() * 9,
+          c: pick(),
+          vx: Math.cos(a) * sp + (Math.random() - 0.5) * 3,
+          vy: Math.sin(a) * sp,
+          rot: Math.random() * 6.283,
+          vr: (Math.random() - 0.5) * 0.3,
+          life: 0,
+          max: 70 + Math.random() * 50,
+          tri: Math.random() < 0.3
+        });
+      }
+    };
+
+    start();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stop(); else start();
+    });
+  }
+
+  /* ── 9. 气球（CSS 画的） ─────────────────────────────── */
+  function initBalloons() {
+    const box = $('#balloons');
+    if (!box || reduce) return;
+    const COLORS = ['#ffb3c7', '#c8a2e0', '#a8e6cf', '#ffe0a3', '#ffc6a8', '#a8d8f0'];
+    const n = window.innerWidth < 620 ? 5 : 8;
+
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div');
+      b.className = 'balloon';
+      const s = 0.72 + Math.random() * 0.7;
+
+      b.style.setProperty('--c', COLORS[i % COLORS.length]);
+      b.style.left = (3 + Math.random() * 90).toFixed(1) + '%';
+      b.style.width = Math.round(34 * s) + 'px';
+      b.style.height = Math.round(42 * s) + 'px';
+      b.style.opacity = (0.16 + Math.random() * 0.18).toFixed(2);
+
+      const dur = 26 + Math.random() * 22;
+      b.style.animationDuration = dur.toFixed(1) + 's';
+      b.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+      box.appendChild(b);
+    }
+  }
+
+  function boot() {
+    fillStatic();
+  }
+
+  /* ── 11. 扭蛋机（老虎机式上滚） ─────────────────────── */
+  function initGacha() {
+    const btn = $('#gachaBtn'), out = $('#gachaOut');
+    if (!btn || !out || !C.gacha) return;
+
+    const lines = C.gacha.lines || [];
+    if (!lines.length) return;
+
+    const SEQ = [60, 60, 60, 70, 70, 80, 90, 100, 120, 140, 170, 200];
+    let rolling = false, last = -1;
+
+    btn.addEventListener('click', () => {
+      if (rolling) return;
+      rolling = true;
+
+      out.classList.remove('show');
+      out.classList.add('rolling');
+
+      let k = 0;
+      (function tick() {
+        if (k < SEQ.length) {
+          out.textContent = lines[(Math.random() * lines.length) | 0];
+          const d = SEQ[k]; k += 1;
+          window.setTimeout(tick, d);
+          return;
+        }
+
+        let i = (Math.random() * lines.length) | 0;
+        let guard = 0;
+        while (i === last && guard++ < 8) i = (Math.random() * lines.length) | 0;
+        last = i;
+
+        out.classList.remove('rolling');
+        out.textContent = lines[i];
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => out.classList.add('show'));
+        });
+
+        const r = btn.getBoundingClientRect();
+        confettiBurst(22, r.left + r.width / 2, r.top + r.height / 2);
+        melody([2, 4]);
+        rolling = false;
+      })();
+
+      if (!reduce) {
+        btn.animate(
+          [{ transform: 'scale(1)' }, { transform: 'scale(.94)' }, { transform: 'scale(1)' }],
+          { duration: 760, easing: 'cubic-bezier(.34,1.56,.64,1)' }
+        );
+      }
+    });
+  }
+
+  /* ── 12. 时间胶囊 ────────────────────────────────────── */
+  function initCapsule() {
+    const form = $('#capsuleForm'), input = $('#capsuleInput'), msg = $('#capsuleMsg');
+    if (!form || !C.capsule) return;
+
+    const KEY = 'bday:capsule:v2';
+
+    function sealed(text) {
+      form.style.display = 'none';
+      if (msg) msg.textContent = '';
+
+      const card = document.createElement('div');
+      card.className = 'capsule-saved';
+
+      const head = document.createElement('strong');
+      head.textContent = C.capsule.sealed;
+      card.appendChild(head);
+
+      const q = document.createElement('span');
+      q.className = 'q';
+      q.textContent = '「' + text + '」';
+      card.appendChild(q);
+
+      const note = document.createElement('span');
+      note.textContent = C.capsule.sealedNote;
+      card.appendChild(note);
+
+      if (C.capsule.eggWord && text.indexOf(C.capsule.eggWord) >= 0) {
+        const egg = document.createElement('span');
+        egg.className = 'egg';
+        egg.textContent = C.capsule.egg;
+        card.appendChild(egg);
+      }
+
+      form.parentNode.insertBefore(card, form.nextSibling);
+    }
+
+    let saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    if (saved) sealed(saved);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = input.value.trim();
+      if (!v) { if (msg) msg.textContent = C.capsule.empty; return; }
+      try { localStorage.setItem(KEY, v); } catch (e) {}
+      sealed(v);
+      melody([0, 2, 5]);
+    });
+  }
+
+  /* ── 13. 切回来的时候，标题会变 ─────────────────────── */
+  function initTitleEgg() {
+    const base = document.title;
+    let timer = 0;
+    document.addEventListener('visibilitychange', () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      document.title = '← 回来啦';
+      timer = window.setTimeout(() => { document.title = base; }, 6000);
+    });
+  }
+
+  /* ── 14. 启动 ────────────────────────────────────────── */
+  function boot() {
+    fillStatic();
+    initPopText();
+    renderLists();
+    typewriter();
+    initGate();
+    initGacha();
+    initCapsule();
+    initSoundBtn();
+    initTitleEgg();
+    initBalloons();
+    initConfetti();
+
+    let ticking = false;
+    const kick = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => { onScroll(); ticking = false; });
+    };
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', kick);
+    window.addEventListener('load', kick);
+    onScroll();
+    initSceneObservers();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  })();
+</script>
+</body>
+</html>
